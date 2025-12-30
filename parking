@@ -1,0 +1,83 @@
+#include <Servo.h>
+#include <LiquidCrystal_I2C.h>
+
+// LCD (address may be 0x27 or 0x3F)
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+Servo gate;
+
+// Pin definitions
+const int irEntry = 2;
+const int irExit  = 3;
+const int gatePin = 9;
+
+// Parking slots
+int slots = 4;
+
+// Gate angles
+int gateClosed = 0;
+int gateOpen   = 90;
+
+void setup() {
+  pinMode(irEntry, INPUT);
+  pinMode(irExit, INPUT);
+
+  gate.attach(gatePin);
+  gate.write(gateClosed);
+
+  lcd.init();
+  lcd.backlight();
+
+  lcd.setCursor(0, 0);
+  lcd.print("WELCOME!");
+  lcd.setCursor(0, 1);
+  lcd.print("Slot Left: ");
+  lcd.print(slots);
+}
+
+void loop() {
+
+  // Car Enter
+  if (digitalRead(irEntry) == LOW) {
+    if (slots > 0) {
+      slots--;
+
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("WELCOME!");
+      lcd.setCursor(0, 1);
+      lcd.print("Slot Left: ");
+      lcd.print(slots);
+
+      openGate();
+    } else {
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("SORRY :(");
+      lcd.setCursor(0, 1);
+      lcd.print("Parking Full");
+    }
+    delay(1500); // debounce
+  }
+
+  // Car Exit
+  if (digitalRead(irExit) == LOW) {
+    slots++;
+
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("THANK YOU!");
+    lcd.setCursor(0, 1);
+    lcd.print("Slot Left: ");
+    lcd.print(slots);
+
+    openGate();
+    delay(1500); // debounce
+  }
+}
+
+void openGate() {
+  gate.write(gateOpen);
+  delay(1000);
+  gate.write(gateClosed);
+}
